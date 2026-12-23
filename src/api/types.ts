@@ -304,10 +304,41 @@ export interface IOrder {
   updatedAt: string;
 }
 
+/** A rider GPS fix as sent by the backend (REST snapshot and socket events). */
+export interface RiderLocation {
+  lat: number;
+  lng: number;
+  /** Degrees clockwise from north */
+  heading: number | null;
+  /** metres per second */
+  speed: number | null;
+  /** metres */
+  accuracy: number | null;
+  /** ISO time the fix was taken */
+  at: string;
+}
+
+export interface OrderLiveTracking {
+  /** True once the order is out for delivery and its rider is sharing location. */
+  live: boolean;
+  store: { lat: number; lng: number; name: string; address: string } | null;
+  drop: { lat: number; lng: number; addressLine: string } | null;
+  rider: {
+    id: string;
+    name: string;
+    phone: string;
+    vehicleNumber?: string;
+    location: RiderLocation | null;
+  } | null;
+  riderEtaMinutes: number | null;
+}
+
 export interface OrderTrackingInfo {
   status: OrderStatus;
   statusHistory: IStatusHistoryEntry[];
   estimatedDeliveryAt?: string;
+  /** Map data; absent on older backends. */
+  tracking?: OrderLiveTracking;
 }
 
 export interface CatalogSection {

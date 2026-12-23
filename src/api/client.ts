@@ -18,6 +18,9 @@ export const setClientAccessToken = (token: string | null): void => {
   inMemoryAccessToken = token;
 };
 
+/** Current access token (kept fresh by the refresh interceptor). */
+export const getClientAccessToken = (): string | null => inMemoryAccessToken;
+
 export const setClientStoreId = (storeId: string | null): void => {
   inMemoryStoreId = storeId;
 };

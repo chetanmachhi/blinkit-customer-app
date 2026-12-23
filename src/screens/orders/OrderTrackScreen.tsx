@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Linking, StyleSheet, TouchableOpacity, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../navigation/types";
 import { Screen } from "../../components/common/Screen";
@@ -15,7 +15,10 @@ import {
 import { colors, radii, shadows, spacing } from "../../config/theme";
 import { OrderStatus } from "../../api/types";
 import { formatDate } from "../../utils/date";
-import { ArrowLeft, Clock, MapPin } from "lucide-react-native";
+import { ArrowLeft, Bike, Clock, MapPin, Phone } from "lucide-react-native";
+import { LiveTrackingMap } from "../../components/tracking/LiveTrackingMap";
+import { useOrderLiveLocation } from "../../realtime/useOrderLiveLocation";
+import { estimateTravelMinutes } from "../../utils/liveGeo";
 
 type Props = NativeStackScreenProps<RootStackParamList, "OrderTrack">;
 
@@ -33,6 +36,15 @@ export const OrderTrackScreen: React.FC<Props> = ({ navigation, route }) => {
     isError,
     refetch,
   } = useOrderTrackingQuery(orderId, isTerminal);
+
+  const tracking = trackingInfo?.tracking;
+  const isLive = !!tracking?.live && !isTerminal;
+  // Socket pushes keep this fresh between the 10 s polls.
+  const riderLocation = useOrderLiveLocation(
+    orderId,
+    isLive,
+    tracking?.rider?.location ?? null
+  );
 
   if (isLoading) {
     return (
@@ -75,7 +87,19 @@ export const OrderTrackScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   }
 
-  const etaText = trackingInfo.estimatedDeliveryAt
+  const liveEtaMinutes =
+    isLive && riderLocation && tracking?.drop
+      ? estimateTravelMinutes(
+          riderLocation.lat,
+          riderLocation.lng,
+          tracking.drop.lat,
+          tracking.drop.lng
+        )
+      : null;
+
+  const etaText = liveEtaMinutes
+    ? `${liveEtaMinutes} min${liveEtaMinutes === 1 ? "" : "s"} away`
+    : trackingInfo.estimatedDeliveryAt
     ? formatDate(trackingInfo.estimatedDeliveryAt, "hh:mm A")
     : "10-15 minutes";
 
@@ -113,6 +137,42 @@ export const OrderTrackScreen: React.FC<Props> = ({ navigation, route }) => {
             </AppText>
           </View>
         </View>
+
+        {isLive && tracking ? (
+          <View style={styles.liveCard}>
+            <LiveTrackingMap
+              store={tracking.store}
+              drop={tracking.drop}
+              rider={riderLocation}
+            />
+            {tracking.rider ? (
+              <View style={styles.riderRow}>
+                <View style={styles.riderIcon}>
+                  <Bike size={20} color={colors.primary} />
+                </View>
+                <View style={styles.riderInfo}>
+                  <AppText variant="sm" weight="bold" color={colors.text}>
+                    {tracking.rider.name} is on the way
+                  </AppText>
+                  <AppText variant="xs" color={colors.textMuted}>
+                    {riderLocation
+                      ? `${tracking.rider.vehicleNumber ?? "Delivery partner"} · updated ${formatDate(riderLocation.at, "hh:mm A")}`
+                      : "Waiting for the rider's location…"}
+                  </AppText>
+                </View>
+                {tracking.rider.phone ? (
+                  <TouchableOpacity
+                    style={styles.callBtn}
+                    onPress={() => Linking.openURL(`tel:${tracking.rider!.phone}`)}
+                    accessibilityLabel="Call delivery partner"
+                  >
+                    <Phone size={18} color={colors.primary} />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
         <View style={styles.timelineCard}>
           <AppText variant="md" weight="bold" color={colors.text} style={styles.timelineTitle}>
@@ -201,6 +261,42 @@ const styles = StyleSheet.create({
   },
   etaInfo: {
     flex: 1,
+  },
+  liveCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.subtle,
+  },
+  riderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: spacing.xs,
+    paddingTop: spacing.sm,
+  },
+  riderIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.full,
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: spacing.sm,
+  },
+  riderInfo: {
+    flex: 1,
+  },
+  callBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
   },
   timelineCard: {
     backgroundColor: colors.surface,
