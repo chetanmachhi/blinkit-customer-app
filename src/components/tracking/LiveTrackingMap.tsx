@@ -37,6 +37,11 @@ interface Props {
   height?: number;
   /** Short status note shown as a pill at the top-left of the map. */
   caption?: string;
+  /**
+   * Called with true when a finger touches the map and false when all are
+   * lifted, so a parent ScrollView can stop stealing vertical pinches/pans.
+   */
+  onGestureActiveChange?: (active: boolean) => void;
 }
 
 /**
@@ -100,7 +105,14 @@ const boundsOf = (points: Point[]): LngLatBounds | null => {
  * Customer view: store and home pins for the whole active order, plus the
  * rider gliding towards the drop point once they are out for delivery.
  */
-export const LiveTrackingMap: React.FC<Props> = ({ store, drop, rider, height = 260, caption }) => {
+export const LiveTrackingMap: React.FC<Props> = ({
+  store,
+  drop,
+  rider,
+  height = 260,
+  caption,
+  onGestureActiveChange,
+}) => {
   const cameraRef = useRef<CameraRef>(null);
   const followRef = useRef(true);
   const glide = useGlidingPosition(rider);
@@ -151,7 +163,14 @@ export const LiveTrackingMap: React.FC<Props> = ({ store, drop, rider, height = 
   }, [hasRider, fit]);
 
   return (
-    <View style={[styles.container, { height }]}>
+    <View
+      style={[styles.container, { height }]}
+      onTouchStart={() => onGestureActiveChange?.(true)}
+      onTouchEnd={(e) => {
+        if (e.nativeEvent.touches.length === 0) onGestureActiveChange?.(false);
+      }}
+      onTouchCancel={() => onGestureActiveChange?.(false)}
+    >
       <MapView
         style={StyleSheet.absoluteFill}
         mapStyle={MAP_STYLE_URL}

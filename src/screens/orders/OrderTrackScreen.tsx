@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Linking, StyleSheet, TouchableOpacity, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../navigation/types";
@@ -24,6 +24,8 @@ type Props = NativeStackScreenProps<RootStackParamList, "OrderTrack">;
 
 export const OrderTrackScreen: React.FC<Props> = ({ navigation, route }) => {
   const { orderId } = route.params;
+  // While a finger is on the map, the page must not scroll, or it steals vertical pinch-zoom.
+  const [mapGestureActive, setMapGestureActive] = useState(false);
 
   const { data: order } = useOrderDetailQuery(orderId);
   const isTerminal =
@@ -126,7 +128,7 @@ export const OrderTrackScreen: React.FC<Props> = ({ navigation, route }) => {
   })();
 
   return (
-    <Screen edges={["top", "bottom"]} scroll style={styles.screen}>
+    <Screen edges={["top", "bottom"]} scroll scrollEnabled={!mapGestureActive} style={styles.screen}>
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -163,6 +165,7 @@ export const OrderTrackScreen: React.FC<Props> = ({ navigation, route }) => {
         {showMap && tracking ? (
           <View style={styles.liveCard}>
             <LiveTrackingMap
+              onGestureActiveChange={setMapGestureActive}
               store={tracking.store}
               drop={tracking.drop}
               rider={isLive ? riderLocation : null}

@@ -21,6 +21,8 @@ export interface ScreenProps {
   statusBarStyle?: StatusBarStyle;
   statusBarColor?: string;
   scroll?: boolean;
+  /** Lets a child (e.g. a map) pause page scrolling while it handles a gesture. */
+  scrollEnabled?: boolean;
   keyboardAware?: boolean;
   contentContainerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
@@ -33,6 +35,7 @@ export const Screen: React.FC<ScreenProps> = ({
   statusBarStyle = "dark-content",
   statusBarColor = "transparent",
   scroll = false,
+  scrollEnabled = true,
   keyboardAware = false,
   contentContainerStyle,
   style,
@@ -59,6 +62,7 @@ export const Screen: React.FC<ScreenProps> = ({
       style={styles.scroll}
       contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
       keyboardShouldPersistTaps="handled"
+      scrollEnabled={scrollEnabled}
       showsVerticalScrollIndicator={false}
     >
       {children}
