@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import {
   Camera,
+  GeoJSONSource,
+  Layer,
   Map as MapView,
   Marker,
   type CameraRef,
@@ -12,7 +14,7 @@ import Svg, { Path } from "react-native-svg";
 import { Home, LocateFixed, Store } from "lucide-react-native";
 import { RiderLocation } from "../../api/types";
 import { colors, radii, shadows } from "../../config/theme";
-import { bearingDeg } from "../../utils/liveGeo";
+import { bearingDeg, haversineKm } from "../../utils/liveGeo";
 import { AppText } from "../common/AppText";
 
 /** Free, key-less vector tiles (OpenFreeMap). Swap here to self-host later. */
@@ -83,6 +85,10 @@ const useGlidingPosition = (target: RiderLocation | null): { lngLat: LngLat; hea
   return state;
 };
 
+/** "850 m" under 1 km, otherwise "2.4 km". */
+const formatDistance = (km: number): string =>
+  km < 1 ? `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m` : `${km.toFixed(km < 10 ? 1 : 0)} km`;
+
 const boundsOf = (points: Point[]): LngLatBounds | null => {
   if (points.length === 0) return null;
   const lngs = points.map((p) => p.lng);
@@ -110,6 +116,28 @@ export const LiveTrackingMap: React.FC<Props> = ({ store, drop, rider, height = 
   }, [rider, drop, store]);
 
   const initialBounds = useMemo(() => boundsOf(focusPoints), [focusPoints]);
+
+  // Straight ("air") line to home: from the rider once live, else from the store.
+  // Free and key-less: Haversine distance, no routing service.
+  const lineFrom: LngLat | null = glide ? glide.lngLat : store ? [store.lng, store.lat] : null;
+  const airLine = useMemo<GeoJSON.Feature<GeoJSON.LineString> | null>(
+    () =>
+      lineFrom && drop
+        ? {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "LineString", coordinates: [lineFrom, [drop.lng, drop.lat]] },
+          }
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lineFrom?.[0], lineFrom?.[1], drop?.lat, drop?.lng]
+  );
+  const airKm = useMemo(() => {
+    if (!drop) return null;
+    if (rider) return haversineKm(rider.lat, rider.lng, drop.lat, drop.lng);
+    if (store) return haversineKm(store.lat, store.lng, drop.lat, drop.lng);
+    return null;
+  }, [rider, store, drop]);
 
   const fit = useCallback(() => {
     const bounds = boundsOf(focusPoints);
@@ -144,6 +172,22 @@ export const LiveTrackingMap: React.FC<Props> = ({ store, drop, rider, height = 
               : { center: [77.5946, 12.9716], zoom: 12 }
           }
         />
+
+        {airLine ? (
+          <GeoJSONSource id="air-line" data={airLine}>
+            <Layer
+              type="line"
+              id="air-line-layer"
+              layout={{ "line-cap": "round", "line-join": "round" }}
+              paint={{
+                "line-color": hasRider ? colors.primary : colors.text,
+                "line-width": 3,
+                "line-opacity": 0.75,
+                "line-dasharray": [1.5, 1.5],
+              }}
+            />
+          </GeoJSONSource>
+        ) : null}
 
         {store ? (
           <Marker id="store" lngLat={[store.lng, store.lat]}>
@@ -181,6 +225,17 @@ export const LiveTrackingMap: React.FC<Props> = ({ store, drop, rider, height = 
         <View style={styles.caption} pointerEvents="none">
           <AppText variant="xs" weight="semibold" color={colors.text}>
             {caption}
+          </AppText>
+        </View>
+      ) : null}
+
+      {airKm != null ? (
+        <View style={styles.distance} pointerEvents="none">
+          <AppText variant="xs" weight="bold" color={colors.text}>
+            {formatDistance(airKm)}
+          </AppText>
+          <AppText variant="xs" color={colors.textMuted}>
+            {hasRider ? "partner to home (straight line)" : "store to home (straight line)"}
           </AppText>
         </View>
       ) : null}
@@ -244,6 +299,17 @@ const styles = StyleSheet.create({
     ...shadows.subtle,
   },
   recenterText: { marginLeft: 4 },
+  distance: {
+    position: "absolute",
+    right: 10,
+    bottom: 10,
+    alignItems: "flex-end",
+    backgroundColor: "rgba(255,255,255,0.95)",
+    borderRadius: radii.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    ...shadows.subtle,
+  },
   caption: {
     position: "absolute",
     top: 10,
