@@ -42,7 +42,7 @@ export const useVerifyOtpMutation = () => {
         await setSession(data.user, accessToken, refreshToken);
       }
       queryClient.invalidateQueries();
-      showToast("Welcome to InstantMart!", "success");
+      showToast("Welcome to Swiftly!", "success");
     },
     onError: (err: ApiError) => {
       if (err.showMessage) {

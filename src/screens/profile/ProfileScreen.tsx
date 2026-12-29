@@ -50,7 +50,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   const deleteMeMutation = useDeleteMeMutation();
 
   const handleLogout = async () => {
-    Alert.alert("Log Out", "Are you sure you want to log out of InstantMart?", [
+    Alert.alert("Log Out", "Are you sure you want to log out of Swiftly?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Log Out",
@@ -230,7 +230,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
 
         <View style={styles.versionContainer}>
           <AppText variant="xs" color={colors.textLight}>
-            InstantMart App v1.0.0
+            Swiftly App v1.0.0
           </AppText>
           <AppText variant="xs" color={colors.textLight}>
             High-Performance 10-Minute Delivery
@@ -299,7 +299,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
           </AppText>
           <View style={styles.supportBox}>
             <AppText variant="sm" weight="bold" color={colors.primaryDark}>
-              support@instantmart.local
+              support@swiftly.local
             </AppText>
             <AppText variant="xs" color={colors.textMuted} style={styles.sheetMargin}>
               Toll-free: 1800-000-MART (6:00 AM to 12:00 AM)

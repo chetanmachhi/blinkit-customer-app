@@ -105,7 +105,7 @@ export const BootstrapScreen: React.FC<Props> = ({ navigation }) => {
     <View style={styles.container}>
       <ActivityIndicator size="large" color={colors.white} />
       <AppText variant="md" weight="bold" color={colors.white} style={styles.text}>
-        InstantMart
+        Swiftly
       </AppText>
     </View>
   );

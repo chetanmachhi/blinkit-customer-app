@@ -1,5 +1,5 @@
 export const APP_CONFIG = {
-  APP_NAME: "InstantMart",
+  APP_NAME: "Swiftly",
   APP_VERSION: "1.0.0",
   OTP_LENGTH: 6,
   OTP_RESEND_SECONDS: 30,
