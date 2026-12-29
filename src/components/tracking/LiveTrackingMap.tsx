@@ -33,6 +33,8 @@ interface Props {
   drop: Point | null;
   rider: RiderLocation | null;
   height?: number;
+  /** Short status note shown as a pill at the top-left of the map. */
+  caption?: string;
 }
 
 /**
@@ -88,8 +90,11 @@ const boundsOf = (points: Point[]): LngLatBounds | null => {
   return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
 };
 
-/** Customer view: rider gliding towards the drop point, plus the store. */
-export const LiveTrackingMap: React.FC<Props> = ({ store, drop, rider, height = 260 }) => {
+/**
+ * Customer view: store and home pins for the whole active order, plus the
+ * rider gliding towards the drop point once they are out for delivery.
+ */
+export const LiveTrackingMap: React.FC<Props> = ({ store, drop, rider, height = 260, caption }) => {
   const cameraRef = useRef<CameraRef>(null);
   const followRef = useRef(true);
   const glide = useGlidingPosition(rider);
@@ -172,6 +177,14 @@ export const LiveTrackingMap: React.FC<Props> = ({ store, drop, rider, height = 
         ) : null}
       </MapView>
 
+      {caption ? (
+        <View style={styles.caption} pointerEvents="none">
+          <AppText variant="xs" weight="semibold" color={colors.text}>
+            {caption}
+          </AppText>
+        </View>
+      ) : null}
+
       <TouchableOpacity
         style={styles.recenter}
         onPress={() => {
@@ -231,4 +244,15 @@ const styles = StyleSheet.create({
     ...shadows.subtle,
   },
   recenterText: { marginLeft: 4 },
+  caption: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+    maxWidth: "80%",
+    backgroundColor: "rgba(255,255,255,0.95)",
+    borderRadius: radii.full,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    ...shadows.subtle,
+  },
 });

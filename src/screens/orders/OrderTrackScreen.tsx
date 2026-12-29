@@ -103,6 +103,28 @@ export const OrderTrackScreen: React.FC<Props> = ({ navigation, route }) => {
     ? formatDate(trackingInfo.estimatedDeliveryAt, "hh:mm A")
     : "10-15 minutes";
 
+  // Store and home are known from the moment the order is placed, so the map
+  // shows for the whole active order; the rider joins once out for delivery.
+  const trackingTerminal =
+    trackingInfo.status === OrderStatus.DELIVERED ||
+    trackingInfo.status === OrderStatus.CANCELLED;
+  const showMap =
+    !isTerminal && !trackingTerminal && !!tracking && !!(tracking.store || tracking.drop);
+
+  const mapCaption = ((): string | undefined => {
+    switch (trackingInfo.status) {
+      case OrderStatus.PLACED:
+        return "Waiting for the store to confirm";
+      case OrderStatus.ACCEPTED:
+      case OrderStatus.PREPARING:
+        return tracking?.rider ? "Partner heading to the store" : "Your order is being packed";
+      case OrderStatus.OUT_FOR_DELIVERY:
+        return riderLocation ? undefined : "Waiting for the partner's location";
+      default:
+        return undefined;
+    }
+  })();
+
   return (
     <Screen edges={["top", "bottom"]} scroll style={styles.screen}>
       <View style={styles.header}>
@@ -138,14 +160,15 @@ export const OrderTrackScreen: React.FC<Props> = ({ navigation, route }) => {
           </View>
         </View>
 
-        {isLive && tracking ? (
+        {showMap && tracking ? (
           <View style={styles.liveCard}>
             <LiveTrackingMap
               store={tracking.store}
               drop={tracking.drop}
-              rider={riderLocation}
+              rider={isLive ? riderLocation : null}
+              caption={mapCaption}
             />
-            {tracking.rider ? (
+            {isLive && tracking.rider ? (
               <View style={styles.riderRow}>
                 <View style={styles.riderIcon}>
                   <Bike size={20} color={colors.primary} />
