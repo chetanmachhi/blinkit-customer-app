@@ -1,6 +1,6 @@
 export const APP_CONFIG = {
   APP_NAME: "Swiftly",
-  APP_VERSION: "1.0.0",
+  APP_VERSION: "1.1.0",
   OTP_LENGTH: 6,
   OTP_RESEND_SECONDS: 30,
   SEARCH_DEBOUNCE_MS: 400,

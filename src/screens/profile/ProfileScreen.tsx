@@ -34,6 +34,7 @@ import {
   Trash2,
   User,
 } from "lucide-react-native";
+import { APP_CONFIG } from "../../config/constants";
 
 type Props = NativeStackScreenProps<RootStackParamList>;
 
@@ -230,7 +231,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
 
         <View style={styles.versionContainer}>
           <AppText variant="xs" color={colors.textLight}>
-            Swiftly App v1.0.0
+            {APP_CONFIG.APP_NAME} App v{APP_CONFIG.APP_VERSION}
           </AppText>
           <AppText variant="xs" color={colors.textLight}>
             High-Performance 10-Minute Delivery
